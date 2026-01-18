@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Diagnosis History</title>
+    <style>
+        body { font-family: Arial; background: #f9f9f9; padding: 2rem; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 1rem; border: 1px solid #ccc; text-align: left; }
+        img { width: 100px; border-radius: 8px; }
+        .button {
+            margin-top: 1rem;
+            padding: 10px 20px;
+            background-color: #2d7a53;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <h2>📜 My Diagnosis History</h2>
+
+    {% if records %}
+    <table>
+        <tr>
+            <th>Image</th>
+            <th>Disease</th>
+            <th>Date</th>
+        </tr>
+        {% for row in records %}
+        <tr>
+            <td><img src="{{ url_for('static', filename=row.image_path.split('static/')[1]) }}"></td>
+            <td>{{ row.disease }}</td>
+            <td>{{ row.date_time.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+        <p>No history found.</p>
+    {% endif %}
+
+    <a href="{{ url_for('dashboard') }}" class="button">⬅️ Back to Dashboard</a>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Scan Leaf | Plant Disease Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='scan_leaf.css') }}">
+</head>
+<body>
+
+    <!-- 🌿 Falling Leaf Animation Background -->
+    <div class="leaf-wrapper">
+        <div class="leaf"></div>
+        <div class="leaf delay1"></div>
+        <div class="leaf delay2"></div>
+    </div>
+
+    <div class="scan-box">
+        <h2>🌿 Upload Plant Leaf Image</h2>
+
+        <!-- 🔔 Flash Message -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- 🌱 Upload Form -->
+        <form id="scan-form" action="{{ url_for('scan_leaf') }}" method="POST" enctype="multipart/form-data" class="upload-form">
+            <input type="file" name="leaf_image" accept="image/*" required>
+            <button type="submit" class="scan-btn">🔍 Scan</button>
+        </form>
+
+        <!-- 🔄 Spinner while scanning -->
+        <div class="spinner" id="loading-spinner" style="display: none;"></div>
+
+        {% if prediction %}
+        <div class="result-card">
+            <h3>🩺 Result: <span>{{ prediction }}</span></h3>
+
+            {% if confidence %}
+                <p class="confidence-text">Confidence: {{ confidence }}%</p>
+                <div class="confidence-bar">
+                    <div class="confidence-fill"
+                         style="width: {{ confidence }}%; background:
+                            {% if confidence >= 90 %}#4caf50
+                            {% elif confidence >= 70 %}#ffc107
+                            {% else %}#f44336
+                            {% endif %};">
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if diagnosis_time %}
+                <p class="timestamp">🕒 {{ diagnosis_time }}</p>
+            {% endif %}
+
+            {% if filename %}
+                <img src="{{ url_for('static', filename='uploads/' + filename) }}" alt="Leaf Image" class="leaf-preview">
+            {% endif %}
+
+            <!-- 💊 Treatment Button -->
+            <form action="{{ url_for('treatment') }}" method="GET">
+                <button type="submit" class="treatment-btn">💊 View Treatment</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <a href="{{ url_for('dashboard') }}" class="back-btn">⬅️ Back to Dashboard</a>
+    </div>
+
+    <script>
+        // Show spinner on form submit
+        document.getElementById('scan-form').addEventListener('submit', function () {
+            document.getElementById('loading-spinner').style.display = 'block';
+        });
+    </script>
+</body>
+</html>

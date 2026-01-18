@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin - Scan History</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 0;
+        }
+        h1 { margin-bottom: 15px; }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            background: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            font-size: 14px;
+        }
+        th {
+            background: #28a745;
+            color: white;
+        }
+        tr:hover { background: #f1f1f1; }
+        .search-box {
+            margin-bottom: 15px;
+        }
+        .search-box input {
+            padding: 8px;
+            width: 250px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        a.back-btn {
+            display: inline-block;
+            padding: 8px 12px;
+            margin-bottom: 15px;
+            background: #007bff;
+            color: white;
+            border-radius: 5px;
+            text-decoration: none;
+        }
+        a.back-btn:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+
+    <a href="{{ url_for('admin_dashboard') }}" class="back-btn">⬅ Back to Dashboard</a>
+    <h1>📜 All Scan History</h1>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search by Email or Disease..." onkeyup="filterTable()">
+    </div>
+
+    <table id="scanTable">
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>Disease</th>
+                <th>Confidence (%)</th>
+                <th>Date & Time</th>
+                <th>Image</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for scan in scans %}
+            <tr>
+                <td>{{ scan.email }}</td>
+                <td>{{ scan.disease }}</td>
+                <td>{{ scan.confidence }}</td>
+                <td>{{ scan.date_time }}</td>
+                <td>
+                    {% if scan.image_path %}
+                        <img src="/{{ scan.image_path.replace('\\','/') }}" alt="Leaf" width="60">
+                    {% else %}
+                        No Image
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <script>
+        function filterTable() {
+            const input = document.getElementById("searchInput").value.toLowerCase();
+            const rows = document.querySelectorAll("#scanTable tbody tr");
+            rows.forEach(row => {
+                const email = row.cells[0].textContent.toLowerCase();
+                const disease = row.cells[1].textContent.toLowerCase();
+                row.style.display = (email.includes(input) || disease.includes(input)) ? "" : "none";
+            });
+        }
+    </script>
+
+</body>
+</html>

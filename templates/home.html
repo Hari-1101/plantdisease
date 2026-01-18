@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Welcome | AI Plant Doctor</title>
+    <script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background-image: url("{{ url_for('static', filename='images/plant-bg.png') }}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+            color: #fff;
+            min-height: 100vh;
+        }
+        body::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            height: 100%; width: 100%;
+            background: rgba(0, 40, 0, 0.65);
+            z-index: 1;
+        }
+        #tsparticles { position: fixed; width: 100%; height: 100%; z-index: 0; }
+        .container {
+            position: relative; z-index: 2;
+            max-width: 900px; margin: auto; padding: 3rem 2rem; text-align: center;
+            background: rgba(255, 255, 255, 0.07); backdrop-filter: blur(6px);
+            border-radius: 16px; box-shadow: 0 4px 25px rgba(0,0,0,0.3);
+        }
+        h1 span { color: #ccffcc; font-size: 2.2rem; }
+        .intro, .weather { font-size: 1.2rem; color: #e0ffe0; margin-bottom: 1.2rem; }
+        .section { margin: 1.5rem 0; text-align: left; }
+        .section h2 { color: #a8ffbf; font-size: 1.4rem; margin-bottom: 0.5rem; }
+        .section p, .section ul { font-size: 1rem; color: #eaffea; }
+        ul { padding-left: 1.2rem; } li { margin-bottom: 0.4rem; }
+        .btn {
+            display: inline-block; background-color: #33cc66; border: none; padding: 14px 28px;
+            font-size: 1rem; color: white; border-radius: 8px; text-decoration: none;
+            margin-top: 1.2rem; cursor: pointer;
+        }
+        .btn:hover { background-color: #28a745; }
+
+        /* Light mode */
+        body.light-mode { color: #111; }
+        body.light-mode::after { background: rgba(255, 255, 255, 0.65); }
+        body.light-mode .container { background: rgba(255, 255, 255, 0.95); color: #111; }
+        body.light-mode .section h2,
+        body.light-mode .section ul li,
+        body.light-mode .intro,
+        body.light-mode .weather { color: #222; }
+        body.light-mode .btn { background-color: #228b22; color: #fff; }
+        body.light-mode .btn:hover { background-color: #1e7a1e; }
+        @media (max-width: 600px) { h1 span { font-size: 1.5rem; } .section h2 { font-size: 1.2rem; } .intro { font-size: 1rem; } }
+
+        /* === Chatbot widget === */
+        .chatbot {
+            position: fixed; right: 20px; bottom: 20px; width: 360px; z-index: 5;
+            font-family: inherit;
+        }
+        .chatbot-header {
+            background: #2e7d32; color: #fff; padding: 10px 14px; border-radius: 12px 12px 0 0;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+        }
+        .chatbot-body {
+            background: #ffffff; color: #222; height: 420px; overflow-y: auto; padding: 12px;
+            border-left: 1px solid #e5f4ea; border-right: 1px solid #e5f4ea; border-bottom: 1px solid #e5f4ea;
+        }
+        .chatbot-input {
+            display: flex; gap: 8px; background: #fff; padding: 10px; border-radius: 0 0 12px 12px;
+            border: 1px solid #e5f4ea; border-top: none;
+        }
+        .chatbot-input input {
+            flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #cfe9d8; outline: none;
+        }
+        .chatbot-input button {
+            background: #2e7d32; color: #fff; border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer;
+        }
+        .msg { display: inline-block; margin: 6px 0; padding: 10px 12px; border-radius: 12px; line-height: 1.25; max-width: 85%; }
+        .msg.user { background: #e3f2fd; color: #0d47a1; align-self: flex-end; }
+        .msg.bot  { background: #e8f5e9; color: #1b5e20; }
+        .msg-wrapper { display: flex; }
+        .msg-wrapper.right { justify-content: flex-end; }
+        .msg-wrapper.left  { justify-content: flex-start; }
+    </style>
+</head>
+<body>
+    <div id="tsparticles"></div>
+
+    <div class="container">
+        <h1><span id="typed"></span></h1>
+
+        <p class="intro lang-en">Your smart assistant for early plant disease detection. Upload a photo of your leaf — get instant results!</p>
+        <p class="intro lang-my" style="display:none;">Pembantu pintar anda untuk pengesanan awal penyakit tumbuhan. Muat naik gambar daun dan dapatkan keputusan segera!</p>
+
+        <div class="weather" id="weather">🌤️ Loading weather or tips...</div>
+
+        <div class="section lang-en">
+            <h2>🌱 Why Early Detection Matters</h2>
+            <ul>
+                <li>✅ Higher crop survival rate</li>
+                <li>✅ Reduced pesticide use</li>
+                <li>✅ Improved yield and quality</li>
+                <li>✅ Saves time & money</li>
+            </ul>
+        </div>
+        <div class="section lang-my" style="display:none;">
+            <h2>🌱 Kenapa Pengesanan Awal Penting</h2>
+            <ul>
+                <li>✅ Kadar kelangsungan tanaman lebih tinggi</li>
+                <li>✅ Penggunaan racun serangga lebih rendah</li>
+                <li>✅ Hasil dan kualiti lebih baik</li>
+                <li>✅ Jimat masa & kos</li>
+            </ul>
+        </div>
+
+        <div class="section lang-en">
+            <h2>🤖 Key Features</h2>
+            <ul>
+                <li>🌿 AI-based plant disease detection</li>
+                <li>💊 Treatment & fertilizer recommendations</li>
+                <li>🕒 Confidence score & diagnosis time</li>
+                <li>📁 Downloadable PDF report</li>
+                <li>📜 History tracking</li>
+            </ul>
+        </div>
+        <div class="section lang-my" style="display:none;">
+            <h2>🤖 Ciri-Ciri Utama</h2>
+            <ul>
+                <li>🌿 Pengesanan penyakit menggunakan AI</li>
+                <li>💊 Cadangan rawatan dan baja</li>
+                <li>🕒 Skor keyakinan & masa diagnosis</li>
+                <li>📁 Laporan PDF boleh dimuat turun</li>
+                <li>📜 Sejarah diagnosis disimpan</li>
+            </ul>
+        </div>
+
+        <div class="section lang-en">
+            <h2>🧬 Supported Crops</h2>
+            <ul>
+                <li>🍎 Apple</li>
+                <li>🌽 Corn</li>
+                <li>🍇 Grape</li>
+                <li>🥔 Potato</li>
+                <li>🍅 Tomato</li>
+            </ul>
+        </div>
+        <div class="section lang-my" style="display:none;">
+            <h2>🧬 Tanaman Disokong</h2>
+            <ul>
+                <li>🍎 Epal</li>
+                <li>🌽 Jagung</li>
+                <li>🍇 Anggur</li>
+                <li>🥔 Kentang</li>
+                <li>🍅 Tomato</li>
+            </ul>
+        </div>
+
+        <a href="{{ url_for('register') }}" class="btn lang-en">🚀 Get Started</a>
+        <a href="{{ url_for('register') }}" class="btn lang-my" style="display:none;">🚀 Mula Sekarang</a>
+        <br>
+        <a href="{{ url_for('admin_login') }}" class="btn" style="background:#c62828;">🔑 Admin Login</a>
+        <br>
+        <button onclick="toggleLang()" class="btn">🌐 Switch Language</button>
+        <button onclick="toggleTheme()" class="btn">🌓 Toggle Theme</button>
+    </div>
+
+    <!-- Chatbot widget -->
+    <div class="chatbot">
+        <div class="chatbot-header">
+            <strong>🌿 AI Plant Chatbot</strong>
+            <button id="minBtn" style="background:transparent;border:none;color:#fff;font-weight:600;cursor:pointer">—</button>
+        </div>
+        <div id="chatBody" class="chatbot-body"></div>
+        <div class="chatbot-input">
+            <input id="chatInput" type="text" placeholder="Ask me anything...">
+            <button id="chatSend">Send</button>
+        </div>
+    </div>
+
+    <!-- Leaf Particle Animation -->
+    <script>
+        tsParticles.load("tsparticles", {
+            fullScreen: { enable: true, zIndex: 0 },
+            particles: {
+                number: { value: 20 },
+                shape: { type: "image", image: { src: "{{ url_for('static', filename='images/leaf.png') }}", width: 32, height: 32 } },
+                size: { value: 14 },
+                move: { direction: "bottom", enable: true, speed: 1.5 },
+                opacity: { value: 0.8 }
+            },
+            background: { color: "transparent" }
+        });
+    </script>
+
+    <!-- Typed Text Animation -->
+    <script>
+        new Typed("#typed", {
+            strings: [
+                "🌿 Welcome to AI Plant Doctor",
+                "📸 Snap. Diagnose. Treat.",
+                "🌱 Protect your crops early.",
+                "🤖 Powered by Artificial Intelligence"
+            ],
+            typeSpeed: 60, backSpeed: 25, loop: true
+        });
+    </script>
+
+    <!-- Weather Display -->
+    <script>
+        const apiKey = "08df9824e95e0de8b99eea4d2950b2e0";
+        const city = "Kuala Lumpur";
+        fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById("weather").innerHTML =
+                    `📍 ${data.name} | 🌡️ ${data.main.temp}°C | ${data.weather[0].main}`;
+            })
+            .catch(() => {
+                document.getElementById("weather").innerText =
+                    "🌿 Tip: Observe leaves weekly to catch diseases early!";
+            });
+    </script>
+
+    <!-- Language & Theme -->
+    <script>
+        function toggleLang() {
+            const en = document.querySelectorAll('.lang-en');
+            const my = document.querySelectorAll('.lang-my');
+            en.forEach(el => el.style.display = (el.style.display === 'none' ? 'inline' : 'none'));
+            my.forEach(el => el.style.display = (el.style.display === 'none' ? 'inline' : 'none'));
+        }
+        function toggleTheme() {
+            const body = document.body;
+            body.classList.toggle('light-mode');
+            localStorage.setItem('theme', body.classList.contains('light-mode') ? 'light' : 'dark');
+        }
+        window.onload = () => {
+            if (localStorage.getItem('theme') === 'light') {
+                document.body.classList.add('light-mode');
+            }
+        };
+    </script>
+
+    <!-- Chatbot logic -->
+    <script>
+        const chatBody  = document.getElementById('chatBody');
+        const chatInput = document.getElementById('chatInput');
+        const chatSend  = document.getElementById('chatSend');
+        const minBtn    = document.getElementById('minBtn');
+
+        function addMsg(text, who = 'bot') {
+            const wrap = document.createElement('div');
+            wrap.className = 'msg-wrapper ' + (who === 'user' ? 'right' : 'left');
+            const b = document.createElement('div');
+            b.className = 'msg ' + (who === 'user' ? 'user' : 'bot');
+            b.textContent = text;
+            wrap.appendChild(b);
+            chatBody.appendChild(wrap);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        async function sendMsg() {
+            const q = chatInput.value.trim();
+            if (!q) return;
+            addMsg(q, 'user');
+            chatInput.value = '';
+            try {
+                const res = await fetch('{{ url_for("chatbot_respond") }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: q })
+                });
+                const data = await res.json();
+                addMsg(data.reply || "Sorry, I didn't catch that.");
+            } catch (e) {
+                addMsg("Network error. Please try again.");
+            }
+        }
+
+        chatSend.addEventListener('click', sendMsg);
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendMsg();
+        });
+        minBtn.addEventListener('click', () => {
+            const body = document.querySelector('.chatbot-body');
+            const input = document.querySelector('.chatbot-input');
+            const hidden = body.style.display === 'none';
+            body.style.display = hidden ? 'block' : 'none';
+            input.style.display = hidden ? 'flex' : 'none';
+            minBtn.textContent = hidden ? '—' : '+';
+        });
+
+        // greet on load
+        addMsg("Hi! 👋 I can answer questions about the system, supported plants, accuracy, scanning tips, and some treatments.");
+    </script>
+</body>
+</html>

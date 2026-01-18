@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}AI Plant Disease Detection{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Bootstrap (optional, remove if not using Bootstrap in your project) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <!-- Navbar (optional, customize for your app) -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-success">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="{{ url_for('home') }}">🌱 Plant Doctor</a>
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('scan_leaf') }}">Scan Leaf</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Page content -->
+  <main class="container my-4">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ==== AI Chatbot Widget ==== -->
+  <style>
+    .chat-fab {
+      position: fixed; right: 24px; bottom: 24px; width: 56px; height: 56px;
+      border-radius: 50%; background:#2e7d32; color:#fff; border:none;
+      box-shadow: 0 8px 20px rgba(0,0,0,.25); cursor:pointer; font-size:22px;
+      display:flex; align-items:center; justify-content:center; z-index:9999;
+    }
+    .chat-panel {
+      position: fixed; right: 24px; bottom: 90px; width: 330px; max-height: 520px;
+      background:#fff; border-radius: 14px; box-shadow: 0 12px 28px rgba(0,0,0,.25);
+      display:none; flex-direction:column; overflow:hidden; z-index:9999;
+    }
+    .chat-header {
+      background: linear-gradient(135deg, #2e7d32, #66bb6a);
+      color:#fff; padding:12px 14px; font-weight:600; display:flex; align-items:center; justify-content:space-between;
+    }
+    .chat-body {
+      padding:12px; height: 360px; overflow-y:auto; background:#f7faf7;
+    }
+    .chat-msg { margin:8px 0; display:flex; }
+    .chat-msg.bot .bubble { background:#e8f5e9; color:#1b5e20; }
+    .chat-msg.user { justify-content:flex-end; }
+    .chat-msg.user .bubble { background:#2e7d32; color:#fff; }
+    .bubble {
+      padding:10px 12px; border-radius:12px; max-width: 80%; white-space:pre-wrap; line-height:1.3;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+    .chat-input {
+      display:flex; gap:8px; padding:10px; border-top:1px solid #eee; background:#fff;
+    }
+    .chat-input input {
+      flex:1; border:1px solid #cfd8dc; border-radius:10px; padding:10px;
+      outline:none;
+    }
+    .chat-input button {
+      background:#2e7d32; color:#fff; border:none; border-radius:10px; padding:10px 12px; cursor:pointer;
+    }
+    .chips { padding: 6px 10px; display:flex; gap:8px; flex-wrap:wrap; }
+    .chip {
+      font-size:12px; background:#e0f2f1; color:#00695c; padding:6px 8px; border-radius:999px; cursor:pointer;
+    }
+  </style>
+
+  <button class="chat-fab" id="chatFab" title="AI Helper">🌿</button>
+
+  <div class="chat-panel" id="chatPanel" aria-live="polite">
+    <div class="chat-header">
+      <span>AI Plant Assistant</span>
+      <button id="chatClose" style="background:transparent;color:#fff;border:none;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div class="chat-body" id="chatBody">
+      <div class="chat-msg bot">
+        <div class="bubble">Hi! I can help with your scans and treatments. Try “last scan” or “treatment for Tomato Late blight”.</div>
+      </div>
+    </div>
+    <div class="chips" id="chatChips">
+      <span class="chip">last scan</span>
+      <span class="chip">treatment for Tomato Late blight</span>
+      <span class="chip">download report</span>
+      <span class="chip">history</span>
+      <span class="chip">help</span>
+    </div>
+    <div class="chat-input">
+      <input id="chatText" type="text" placeholder="Type a message…" />
+      <button id="chatSend">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const panel = document.getElementById('chatPanel');
+    const fab   = document.getElementById('chatFab');
+    const closeBtn = document.getElementById('chatClose');
+    const body  = document.getElementById('chatBody');
+    const input = document.getElementById('chatText');
+    const send  = document.getElementById('chatSend');
+    const chips = document.getElementById('chatChips');
+
+    function togglePanel(open) {
+      panel.style.display = open ? 'flex' : (panel.style.display === 'flex' ? 'none' : 'flex');
+      if (panel.style.display === 'flex') input.focus();
+    }
+    fab.addEventListener('click', () => togglePanel());
+    closeBtn.addEventListener('click', () => togglePanel(false));
+
+    function addMsg(role, text) {
+      const wrap = document.createElement('div');
+      wrap.className = 'chat-msg ' + role;
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      b.textContent = text;
+      wrap.appendChild(b);
+      body.appendChild(wrap);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    async function sendMsg() {
+      const msg = input.value.trim();
+      if (!msg) return;
+      addMsg('user', msg);
+      input.value = '';
+      try {
+        const res = await fetch('/chatbot', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({message: msg})
+        });
+        const data = await res.json();
+        addMsg('bot', data.reply || 'Something went wrong.');
+        // update quick chips if provided
+        if (data.suggestions && Array.isArray(data.suggestions)) {
+          chips.innerHTML = '';
+          data.suggestions.forEach(s => {
+            const c = document.createElement('span');
+            c.className = 'chip';
+            c.textContent = s;
+            c.onclick = () => { input.value = s; sendMsg(); }
+            chips.appendChild(c);
+          });
+        }
+      } catch (e) {
+        addMsg('bot', 'Network error. Please try again.');
+      }
+    }
+
+    send.addEventListener('click', sendMsg);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMsg(); });
+    chips.querySelectorAll('.chip').forEach(c => c.onclick = () => { input.value = c.textContent; sendMsg(); });
+  </script>
+  <!-- ==== /AI Chatbot Widget ==== -->
+
+  <!-- Bootstrap bundle (if using Bootstrap) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

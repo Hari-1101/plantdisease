@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='profile.css') }}">
+</head>
+<body>
+    <div class="background-leaves"></div>
+
+    <div class="profile-container">
+        <div class="profile-card">
+            <div class="profile-header">
+                <img src="{{ url_for('static', filename='profile_pics/' + profile_pic) }}" alt="Profile Picture" class="profile-img">
+                <h2>{{ name }}</h2>
+                <p class="email-text">{{ email }}</p>
+
+                <form action="{{ url_for('upload_profile_pic') }}" method="POST" enctype="multipart/form-data" class="upload-form">
+                    <input type="file" name="profile_image" accept="image/*" required>
+                    <button type="submit" class="btn-upload">📤 Upload New Picture</button>
+                </form>
+            </div>
+
+            <div class="profile-info">
+                <h3>👤 Profile Details</h3>
+                <ul>
+                    <li><strong>Name:</strong> {{ name }}</li>
+                    <li><strong>Email:</strong> {{ email }}</li>
+                    <li><strong>Age:</strong> {{ age }}</li>
+                </ul>
+
+                <a href="{{ url_for('dashboard') }}" class="btn-back">⬅ Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

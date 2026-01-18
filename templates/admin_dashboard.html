@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
+    <style>
+        body { font-family: Arial, sans-serif; background: linear-gradient(to right, #e8f5e9, #f1f8e9); padding:20px; margin:0; }
+        h1 { margin-bottom: 5px; color: #2e7d32; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card { background:white; padding:20px; border-radius:10px; margin:10px; box-shadow:0 4px 15px rgba(0,0,0,0.1); display:inline-block; vertical-align:top; text-align:center; transition: transform 0.2s; }
+        .card:hover { transform: scale(1.05); }
+        .card h3 { margin:0; font-size:18px; color:#333; }
+        .card p { font-size:22px; color:#007b83; margin:5px 0 0; font-weight: bold; }
+        .chart-container { background:white; padding:20px; border-radius:10px; margin:10px auto; box-shadow:0 4px 15px rgba(0,0,0,0.1); width: 95%; }
+        .btn-view-scans { display:inline-block; background:#43a047; color:white; padding:8px 15px; border-radius:5px; text-decoration:none; margin:10px; font-size:14px; }
+        .btn-view-scans:hover { background:#2e7d32; }
+        #map { height: 400px; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <h1>🌿 Admin Dashboard</h1>
+        <div>
+            <p>Welcome, {{ session['admin'] }}</p>
+            <a href="{{ url_for('admin_logout') }}" style="background:#ff4d4d; color:white; padding:5px 10px; border-radius:5px; text-decoration:none;">Logout</a>
+        </div>
+    </div>
+
+    <a href="{{ url_for('admin_scans') }}" class="btn-view-scans">📜 View Scan History</a>
+
+    <!-- Cards -->
+    <div class="card" style="width:28%;">
+        <h3>Total Users</h3>
+        <p>{{ total_users }}</p>
+    </div>
+    <div class="card" style="width:28%;">
+        <h3>Total Scans</h3>
+        <p>{{ total_scans }}</p>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-container"><h3>Top 5 Diseases</h3><canvas id="diseaseChart"></canvas></div>
+    <div class="chart-container"><h3>Scans Per Month</h3><canvas id="scansChart"></canvas></div>
+    <div class="chart-container"><h3>Users Registered Per Month</h3><canvas id="usersChart"></canvas></div>
+    <div class="chart-container"><h3>Top 5 Active Users (Most Scans)</h3><canvas id="activeUsersChart"></canvas></div>
+    <div class="chart-container"><h3>Disease Category Breakdown</h3><canvas id="categoryChart"></canvas></div>
+    <div class="chart-container"><h3>Detection Accuracy Over Time</h3><canvas id="accuracyChart"></canvas></div>
+    <div class="chart-container"><h3>Most Affected Plant Species</h3><canvas id="speciesChart"></canvas></div>
+    <div class="chart-container"><h3>Geographical Heatmap</h3><div id="map"></div></div>
+
+    <script>
+        Chart.register(ChartDataLabels);
+        Chart.defaults.plugins.datalabels.anchor = 'end';
+        Chart.defaults.plugins.datalabels.align = 'top';
+        Chart.defaults.plugins.datalabels.color = '#333';
+
+        function gradientFill(ctx, color1, color2) {
+            let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, color1);
+            gradient.addColorStop(1, color2);
+            return gradient;
+        }
+
+        const diseaseChart = new Chart(document.getElementById('diseaseChart'), {
+            type: 'bar',
+            data: {
+                labels: {{ top_diseases | default([]) | map(attribute='disease') | list | tojson }},
+                datasets: [{
+                    label: 'Number of Cases',
+                    data: {{ top_diseases | default([]) | map(attribute='count') | list | tojson }},
+                    backgroundColor: ctx => gradientFill(ctx.chart.ctx, '#4caf50', '#81c784'),
+                    borderColor: '#388e3c',
+                    borderWidth: 1
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false }, datalabels: {} }, scales: { y: { beginAtZero: true } } }
+        });
+
+        const scansChart = new Chart(document.getElementById('scansChart'), {
+            type: 'line',
+            data: {
+                labels: {{ scans_per_month | default([]) | map(attribute='month') | list | tojson }},
+                datasets: [{
+                    label: 'Scans',
+                    data: {{ scans_per_month | default([]) | map(attribute='scans') | list | tojson }},
+                    borderColor: '#ff9800',
+                    backgroundColor: 'rgba(255, 152, 0, 0.3)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: { responsive: true }
+        });
+
+        const usersChart = new Chart(document.getElementById('usersChart'), {
+            type: 'line',
+            data: {
+                labels: {{ users_per_month | default([]) | map(attribute='month') | list | tojson }},
+                datasets: [{
+                    label: 'New Users',
+                    data: {{ users_per_month | default([]) | map(attribute='new_users') | list | tojson }},
+                    borderColor: '#2196f3',
+                    backgroundColor: 'rgba(33, 150, 243, 0.3)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: { responsive: true }
+        });
+
+        const activeUsersChart = new Chart(document.getElementById('activeUsersChart'), {
+            type: 'bar',
+            data: {
+                labels: {{ active_users | default([]) | map(attribute='email') | list | tojson }},
+                datasets: [{
+                    label: 'Number of Scans',
+                    data: {{ active_users | default([]) | map(attribute='scans') | list | tojson }},
+                    backgroundColor: ctx => gradientFill(ctx.chart.ctx, '#9c27b0', '#ce93d8'),
+                    borderColor: '#6a1b9a',
+                    borderWidth: 1
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        const categoryChart = new Chart(document.getElementById('categoryChart'), {
+            type: 'doughnut',
+            data: {
+                labels: {{ disease_categories | default([]) | map(attribute='category') | list | tojson }},
+                datasets: [{
+                    data: {{ disease_categories | default([]) | map(attribute='count') | list | tojson }},
+                    backgroundColor: ['#4caf50', '#8bc34a', '#cddc39', '#ffeb3b', '#ffc107']
+                }]
+            },
+            options: { responsive: true }
+        });
+
+        const accuracyChart = new Chart(document.getElementById('accuracyChart'), {
+            type: 'line',
+            data: {
+                labels: {{ accuracy_per_month | default([]) | map(attribute='month') | list | tojson }},
+                datasets: [{
+                    label: 'Accuracy (%)',
+                    data: {{ accuracy_per_month | default([]) | map(attribute='accuracy') | list | tojson }},
+                    borderColor: '#009688',
+                    backgroundColor: 'rgba(0,150,136,0.4)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: { responsive: true, scales: { y: { min: 80, max: 100 } } }
+        });
+
+        const speciesChart = new Chart(document.getElementById('speciesChart'), {
+            type: 'bar',
+            data: {
+                labels: {{ top_species | default([]) | map(attribute='species') | list | tojson }},
+                datasets: [{
+                    label: 'Cases',
+                    data: {{ top_species | default([]) | map(attribute='count') | list | tojson }},
+                    backgroundColor: ctx => gradientFill(ctx.chart.ctx, '#ff5722', '#ff8a65'),
+                    borderColor: '#e64a19',
+                    borderWidth: 1
+                }]
+            },
+            options: { indexAxis: 'y', responsive: true }
+        });
+
+        const map = L.map('map').setView([20, 0], 2);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+        const markers = L.markerClusterGroup();
+        const scanLocations = {{ scan_locations | default([]) | tojson }};
+        scanLocations.forEach(loc => {
+            const icon = L.icon({
+                iconUrl: 'https://cdn-icons-png.flaticon.com/512/2909/2909763.png',
+                iconSize: [30, 30]
+            });
+            markers.addLayer(
+                L.marker([loc.lat, loc.lng], { icon: icon })
+                .bindPopup(`<b>${loc.plant}</b><br>${loc.disease}`)
+            );
+        });
+        map.addLayer(markers);
+    </script>
+</body>
+</html>

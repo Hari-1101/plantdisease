@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard | Plant Disease Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image: url('{{ url_for('static', filename='images/plant-bg1.jpg') }}');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: #333;
+            padding: 2rem;
+        }
+
+        .dashboard-container {
+            max-width: 700px;
+            margin: auto;
+            background: rgba(255, 255, 255, 0.92); /* translucent effect */
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #2d7a53;
+            margin-bottom: 0.5rem;
+        }
+
+        .user-info {
+            margin-bottom: 2rem;
+        }
+
+        .button {
+            display: inline-block;
+            margin: 0.5rem;
+            padding: 12px 24px;
+            background-color: #2d7a53;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            text-decoration: none;
+            transition: background-color 0.3s ease;
+        }
+
+        .button:hover {
+            background-color: #246346;
+        }
+
+        .footer {
+            margin-top: 2rem;
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        /* ------------------ Chatbot Styles ------------------ */
+        .chatbot-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 330px;
+            max-height: 500px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 9999;
+            font-family: inherit;
+        }
+        .chatbot-header {
+            background: linear-gradient(135deg, #2d7a53, #3fa76d);
+            color: white;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chatbot-messages {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+            font-size: 14px;
+            background: #f9f9f9;
+        }
+        .msg-wrapper {
+            display: flex;
+            margin: 6px 0;
+        }
+        .msg {
+            padding: 10px 14px;
+            border-radius: 15px;
+            max-width: 75%;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .msg.bot {
+            background: #e8f5e9;
+            color: #2d7a53;
+            border-bottom-left-radius: 3px;
+        }
+        .msg.user {
+            background: #2d7a53;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 3px;
+        }
+        .chatbot-input {
+            display: flex;
+            border-top: 1px solid #ddd;
+            background: #fff;
+        }
+        .chatbot-input input {
+            flex: 1;
+            border: none;
+            padding: 12px;
+            font-size: 14px;
+            border-radius: 0;
+        }
+        .chatbot-input input:focus {
+            outline: none;
+        }
+        .chatbot-input button {
+            background: #2d7a53;
+            color: white;
+            border: none;
+            padding: 0 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .chatbot-input button:hover {
+            background: #246346;
+        }
+        #minBtn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <h1>Welcome</h1>
+
+        <div class="user-info">
+            <!-- You can display user details here -->
+            <p>Hello, {{ session['username'] }} 👋</p>
+        </div>
+
+        <a href="{{ url_for('scan_leaf') }}" class="button">🌿 Scan Plant Leaf</a>
+        <a href="{{ url_for('profile') }}" class="button">👤 View Profile</a>
+        <a href="{{ url_for('logout') }}" class="button">🚪 Logout</a>
+
+        <div class="footer">
+            <p>Plant Disease Detection System © 2025</p>
+        </div>
+    </div>
+
+    <!-- Chatbot Section -->
+    <div class="chatbot-container" id="chatbot">
+        <div class="chatbot-header">
+            AI Plant Chatbot
+            <button id="minBtn">—</button>
+        </div>
+        <div class="chatbot-messages" id="chatBody"></div>
+        <div class="chatbot-input">
+            <input type="text" id="chatInput" placeholder="Type a message...">
+            <button id="chatSend">Send</button>
+        </div>
+    </div>
+
+    <!-- Chatbot Logic -->
+    <script>
+        const chatBody  = document.getElementById('chatBody');
+        const chatInput = document.getElementById('chatInput');
+        const chatSend  = document.getElementById('chatSend');
+        const minBtn    = document.getElementById('minBtn');
+
+        function addMsg(text, who = 'bot') {
+            const wrap = document.createElement('div');
+            wrap.className = 'msg-wrapper ' + (who === 'user' ? 'right' : 'left');
+            const b = document.createElement('div');
+            b.className = 'msg ' + (who === 'user' ? 'user' : 'bot');
+            b.textContent = text;
+            wrap.appendChild(b);
+            chatBody.appendChild(wrap);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        async function sendMsg() {
+            const q = chatInput.value.trim();
+            if (!q) return;
+            addMsg(q, 'user');
+            chatInput.value = '';
+            try {
+                const res = await fetch('{{ url_for("chatbot_respond") }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: q })
+                });
+                const data = await res.json();
+                addMsg(data.reply || "Sorry, I didn't catch that.");
+            } catch (e) {
+                addMsg("Network error. Please try again.");
+            }
+        }
+
+        chatSend.addEventListener('click', sendMsg);
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendMsg();
+        });
+        minBtn.addEventListener('click', () => {
+            const body = document.querySelector('.chatbot-messages');
+            const input = document.querySelector('.chatbot-input');
+            const hidden = body.style.display === 'none';
+            body.style.display = hidden ? 'block' : 'none';
+            input.style.display = hidden ? 'flex' : 'none';
+            minBtn.textContent = hidden ? '—' : '+';
+        });
+
+        // greet on load
+        addMsg("Hi! 👋 I can answer questions about the system, supported plants, accuracy, scanning tips, and some treatments.");
+    </script>
+</body>
+</html>

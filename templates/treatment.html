@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Treatment Recommendation | Plant Disease Detection</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to bottom right, #e8f5e9, #fffde7);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .container {
+            background: white;
+            max-width: 700px;
+            margin: 80px auto;
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            animation: fadeIn 0.9s ease-in-out;
+        }
+
+        h2 {
+            color: #2e7d32;
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            text-align: left;
+        }
+
+        li {
+            background-color: #f1f8e9;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0;
+            border-left: 6px solid #66bb6a;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        li strong {
+            display: inline-block;
+            width: 120px;
+            color: #388e3c;
+        }
+
+        .button {
+            margin: 1.5rem 0.5rem 0;
+            padding: 10px 22px;
+            background-color: #2d7a53;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        .button:hover {
+            background-color: #1b5e3b;
+            transform: translateY(-2px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>💊 Treatment for: {{ disease }}</h2>
+
+        {% if treatment %}
+        <ul>
+            <li><strong>Cause:</strong> {{ treatment['Cause'] }}</li>
+            <li><strong>Treatment:</strong> {{ treatment['Treatment'] }}</li>
+            <li><strong>Fertilizer:</strong> {{ treatment['Fertilizer'] }}</li>
+            <li><strong>Medicine:</strong> {{ treatment['Medicine'] }}</li>
+        </ul>
+        {% else %}
+            <p>No treatment information found for this disease.</p>
+        {% endif %}
+
+        <a href="{{ url_for('scan_leaf') }}" class="button">⬅️ Back to Scan</a>
+        <a href="{{ url_for('download_pdf') }}" class="button">💾 Save as PDF Report</a>
+    </div>
+</body>
+</html>
